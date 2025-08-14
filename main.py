@@ -65,11 +65,26 @@ async def process_workqueue(workqueue: Workqueue):
     for item in workqueue:
         with item:
             data = item.data  # Item data deserialized from json as dict
+            expected_reason = ('Der udbetales sygedagpenge ud over begrænsningen i § 24, '
+                    'fordi der ikke er modtaget en afgørelse om forlængelse '
+                    'eller ophør af anden årsag')
  
             try:
-                borger = momentum._borgere_client.hent_borger(data['cpr'])
+                # Hvis borger er en 6.6 og har korrekt forlængelsesårsag, så kan vi skippe.
+                if data["målgruppe"] == "6.6" and data["forlængelsesårsag"] == expected_reason:
+                    continue
+
                 # Process the item here
-                pass
+                borger = momentum._borgere_client.hent_borger(data['cpr'])
+                borgers_markeringer = momentum._borgere_client.hent_markeringer(borger)
+                teknisk_forlængelse_markering = next((m for m in borgers_markeringer if m['tag']['title'] == "Teknisk forlængelse - sygedagpenge"), None)
+
+                if teknisk_forlængelse_markering:
+                    momentum._borgere_client.afslut_markering(teknisk_forlængelse_markering, datetime.datetime.today())
+                    tracker.track_task(proces_navn)
+                    logger.info(f"Removed technical prolongation marker for {data['cpr']}")
+
+
             except WorkItemError as e:
                 # A WorkItemError represents a soft error that indicates the item should be passed to manual processing or a business logic fault
                 logger.error(f"Error processing item: {data}. Error: {e}")
