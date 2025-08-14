@@ -40,8 +40,6 @@ async def populate_queue(workqueue: Workqueue):
         borgere = momentum._borgere_client.hent_borgere(filters=filters)
         
         for borger in borgere['data']:
-            # if borger['cpr'] != "XXXXXXXXXX":
-            #     continue
             workqueue.add_item(
                 data={
                     'cpr': borger['cpr'],
