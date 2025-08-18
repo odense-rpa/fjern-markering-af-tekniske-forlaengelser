@@ -11,14 +11,14 @@ from odk_tools.tracking import Tracker
 
 load_dotenv()
 
-tracker: Tracker
-momentum: MomentumClientManager
+tracker = None
+momentum = None
 proces_navn = "Fjern markering af tekniske forlængelser"
+logger = logging.getLogger(proces_navn)
 
 
 
 async def populate_queue(workqueue: Workqueue):
-    logger = logging.getLogger(__name__)
 
     # Define filters for fetching citizens with tag "Teknisk forlængelse - sygedagpenge"
     filters = [
@@ -37,7 +37,7 @@ async def populate_queue(workqueue: Workqueue):
 
     # Initialize Momentum client manager and Borgere client
     try:
-        borgere = momentum._borgere_client.hent_borgere(filters=filters)
+        borgere = momentum.borgere.hent_borgere(filters=filters)
         
         for borger in borgere['data']:
             workqueue.add_item(
@@ -56,9 +56,6 @@ async def populate_queue(workqueue: Workqueue):
 
 
 async def process_workqueue(workqueue: Workqueue):
-    logger = logging.getLogger(__name__)
-
-    logger.info("Hello from process workqueue!")
 
     for item in workqueue:
         with item:
@@ -73,12 +70,12 @@ async def process_workqueue(workqueue: Workqueue):
                     continue
 
                 # Process the item here
-                borger = momentum._borgere_client.hent_borger(data['cpr'])
-                borgers_markeringer = momentum._borgere_client.hent_markeringer(borger)
+                borger = momentum.borgere.hent_borger(data['cpr'])
+                borgers_markeringer = momentum.borgere.hent_markeringer(borger)
                 teknisk_forlængelse_markering = next((m for m in borgers_markeringer if m['tag']['title'] == "Teknisk forlængelse - sygedagpenge"), None)
 
                 if teknisk_forlængelse_markering:
-                    momentum._borgere_client.afslut_markering(teknisk_forlængelse_markering, datetime.datetime.today())
+                    momentum.borgere.afslut_markering(teknisk_forlængelse_markering, datetime.datetime.today())
                     tracker.track_task(proces_navn)
                     logger.info(f"Removed technical prolongation marker for {data['cpr']}")
 
@@ -90,23 +87,27 @@ async def process_workqueue(workqueue: Workqueue):
 
 
 if __name__ == "__main__":
-    ats = AutomationServer.from_environment()
+    logging.basicConfig(
+        level=logging.INFO        
+    )
 
+    ats = AutomationServer.from_environment()
     workqueue = ats.workqueue()
 
-    # Initialize external systems for automation here..
     tracking_credential = Credential.get_credential("Odense SQL Server")
     tracker = Tracker(
         username=tracking_credential.username, password=tracking_credential.password
     )
 
     momentum = MomentumClientManager(
-    base_url=os.getenv("BASE_URL"),
-    client_id=os.getenv("CLIENT_ID"),
-    client_secret=os.getenv("CLIENT_SECRET"),
-    api_key=os.getenv("API_KEY"),
-    resource=os.getenv("RESOURCE"),
-)
+        base_url=os.getenv("BASE_URL"),
+        client_id=os.getenv("CLIENT_ID"),
+        client_secret=os.getenv("CLIENT_SECRET"),
+        api_key=os.getenv("API_KEY"),
+        resource=os.getenv("RESOURCE"),
+    )
+
+    logger = logging.getLogger(__name__)
 
     # Queue management
     if "--queue" in sys.argv:

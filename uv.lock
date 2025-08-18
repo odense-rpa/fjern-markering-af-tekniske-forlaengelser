@@ -264,7 +264,7 @@ wheels = [
 [[package]]
 name = "momentum-client"
 version = "0.1.0"
-source = { git = "https://github.com/odense-rpa/momentum-client.git#de6faa07bf45ce3805f73ec120f1de984db1832f" }
+source = { git = "https://github.com/odense-rpa/momentum-client.git#9e9da63f09448fb28e3f68920f6ff45fb469eb6c" }
 dependencies = [
     { name = "authlib" },
     { name = "dotenv" },
