@@ -70,6 +70,15 @@ async def process_workqueue(workqueue: Workqueue):
                 borger = momentum.borgere.hent_borger(data['cpr'])
                 borgers_markeringer = momentum.borgere.hent_markeringer(borger)
                 teknisk_forlængelse_markering = next((m for m in borgers_markeringer if m['tag']['title'] == "Teknisk forlængelse - sygedagpenge"), None)
+                
+                # Hvis ['end'] er inden for 10 dage, så kan vi skippe.
+                if teknisk_forlængelse_markering and 'end' in teknisk_forlængelse_markering:
+                    end_date = datetime.datetime.fromisoformat(teknisk_forlængelse_markering['end'])
+                    # Remove timezone info to make it comparable with datetime.today()
+                    if end_date.tzinfo is not None:
+                        end_date = end_date.replace(tzinfo=None)
+                    if end_date <= datetime.datetime.today() + datetime.timedelta(days=10):
+                        continue
 
                 if teknisk_forlængelse_markering:
                     momentum.borgere.afslut_markering(teknisk_forlængelse_markering, datetime.datetime.today())
