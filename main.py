@@ -37,6 +37,8 @@ async def populate_queue(workqueue: Workqueue):
         borgere = momentum.borgere.hent_borgere(filters=filters)
         
         for borger in borgere['data']:
+            if borger['cpr'] != "XXXXXXXXXX":
+                continue
             workqueue.add_item(
                 data={
                     'cpr': borger['cpr'],
@@ -71,8 +73,8 @@ async def process_workqueue(workqueue: Workqueue):
                 borgers_markeringer = momentum.borgere.hent_markeringer(borger)
                 teknisk_forlængelse_markering = next((m for m in borgers_markeringer if m['tag']['title'] == "Teknisk forlængelse - sygedagpenge"), None)
                 
-                # Hvis ['end'] er inden for 10 dage, så kan vi skippe.
-                if teknisk_forlængelse_markering and 'end' in teknisk_forlængelse_markering:
+                # Hvis ['end'] er inden for 10 dage og ikke None, så kan vi skippe.
+                if teknisk_forlængelse_markering and teknisk_forlængelse_markering.get('end') is not None:
                     end_date = datetime.datetime.fromisoformat(teknisk_forlængelse_markering['end'])
                     # Remove timezone info to make it comparable with datetime.today()
                     if end_date.tzinfo is not None:
