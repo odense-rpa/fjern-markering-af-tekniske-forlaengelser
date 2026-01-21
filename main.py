@@ -69,7 +69,7 @@ async def process_workqueue(workqueue: Workqueue):
                 # Process the item here
                 borger = momentum.borgere.hent_borger(data['cpr'])
                 borgers_markeringer = momentum.borgere.hent_markeringer(borger)
-                teknisk_forlængelse_markering = next((m for m in borgers_markeringer if m['tag']['title'] == "Teknisk forlængelse - sygedagpenge"), None)
+                teknisk_forlængelse_markering = next((m for m in borgers_markeringer if m['tag']['title'] == "Teknisk forlængelse - sygedagpenge" and m['end'] is None), None)
                 
                 # Hvis ['end'] er inden for 10 dage og ikke None, så kan vi skippe.
                 if teknisk_forlængelse_markering and teknisk_forlængelse_markering.get('end') is not None:
