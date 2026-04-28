@@ -47,7 +47,6 @@ async def populate_queue(workqueue: Workqueue):
             )
     except Exception as e:
         logger.error(f"Error fetching citizens: {e}")
-        print(f"Error fetching citizens: {e}")
         return
 
 
