@@ -56,13 +56,18 @@ async def process_workqueue(workqueue: Workqueue):
     for item in workqueue:
         with item:
             data = item.data  # Item data deserialized from json as dict
-            expected_reason = ('Der udbetales sygedagpenge ud over begrænsningen i § 24, '
-                    'fordi der ikke er modtaget en afgørelse om forlængelse '
-                    'eller ophør af anden årsag')
+            expected_reasons = (
+                'Der udbetales sygedagpenge ud over begrænsningen i § 24, '
+                'fordi der ikke er modtaget en afgørelse om forlængelse '
+                'eller ophør af anden årsag',
+                'Teknisk forlænget § 24. Der udbetales sygedagpenge ud over begrænsningen i § 24, '
+                'fordi der ikke er modtaget en afgørelse om forlængelse '
+                'eller ophør af anden årsag',
+            )
  
             try:
                 # Hvis borger er en 6.6 og har korrekt forlængelsesårsag, så kan vi skippe.
-                if data["målgruppe"] == "6.6" and data["forlængelsesårsag"] == expected_reason:
+                if data["målgruppe"] == "6.6" and data["forlængelsesårsag"] in expected_reasons:
                     continue
 
                 # Process the item here
